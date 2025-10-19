@@ -1,0 +1,53 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+<h1>Image/Video Uploader</h1>
+<div class="image-uploader-upload-area" id="uploadArea">
+    <!-- 上传区域将由JavaScript动态生成 -->
+</div>
+<div class="image-uploader-status" id="image-uploader-status"></div>
+
+<!-- 引入ES6模块 -->
+<script type="module">
+    import ImageUploader from './ImageUploader.js';
+
+    // 初始化插件
+    let uploader;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        uploader = new ImageUploader({
+            itemWidth: 50,
+            itemHeight: 50,
+            maxCount: 5,
+            maxSize: 1024000,
+            onUploadStart: async (file) => {
+                // 调用你的上传接口
+                const formData = new FormData();
+                formData.append('file', file);
+                const res = await fetch('/Upload/UploadFile', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) {
+                    return { url: data.url }; // 返回图片地址
+                } else {
+                    throw new Error(data.message || '上传失败');
+                }
+            },
+            onRemove: async (image, index) => {
+                console.log('删除图片：', image, index);
+                // 调用删除接口
+                await fetch('/Upload/DeleteFile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: image.url })
+                });
+            },
+            onSortChange: (newList) => {
+                console.log('新排序：', newList.map(x => x.url));
+                // 可在此调用后端API保存排序结果
+            }
+        });
+
+        uploader.init('#uploadArea');
+
+    });
+</script>
